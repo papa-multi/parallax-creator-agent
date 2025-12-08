@@ -12,7 +12,7 @@ This document is written for someone who has never seen the repo. Follow the ste
 
 ## Quick Start (TL;DR)
 ```bash
-cd qwen3-4b-agent
+cd parallax-creator-agent
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 python ingest_worker.py          # build corpus (optional but recommended)
@@ -28,7 +28,7 @@ open http://localhost:3005
 
 ## 2) Set up the environment
 ```bash
-cd qwen3-4b-agent
+cd parallax-creator-agent
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
