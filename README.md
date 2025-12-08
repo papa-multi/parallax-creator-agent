@@ -148,13 +148,8 @@ Replace with your own once captured:
 - If answers repeat: the agent tracks recent responses and used IDs; re-run with fresh corpus or lower `AGENT_CONTEXT_TOP_K`.
 - If embeddings are ignored: ensure `ENABLE_EMBEDDINGS=1` and `data/faiss.index` exists.
 
-## 12) Links
-- Issues: [GitHub Issues](../../issues)
-- Wiki/Docs: [GitHub Wiki](../../wiki)
 
-## 13) License
-No license file is present yet. Please add a `LICENSE` file and update the badge above to reflect the chosen license.
 
-## 14) Security reminders
+## 12) Security reminders
 - Do not check secrets (GitHub/Discord/Twitter tokens) into `config.json` or VCS. Use environment variables and `.env` (ignored by git).
 - Rotate tokens if you ever ran with plaintext tokens in configs.
