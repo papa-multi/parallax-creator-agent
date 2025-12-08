@@ -1,6 +1,6 @@
 # Content Creator Agent (Parallax-backed)
 
-
+![gradinet first](https://github.com/user-attachments/assets/390670b5-12e9-416f-a421-ee85e32be013)
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](#)
 [![Status](https://img.shields.io/badge/build-manual-lightgrey.svg)](#)
