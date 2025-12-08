@@ -4,7 +4,7 @@
     "token_env": "DISCORD_TOKEN",
     "channels": [
       {
-        "id": "1412914814027829399",
+        "id": "1288004712615903232",
         "limit": 50,
         "since_hours": 24
       }
@@ -12,13 +12,13 @@
   },
   "github": {
     "token_env": "GITHUB_TOKEN",
-    "org": "gensyn-ai",
+    "org": "gradient",
     "user": null,
     "include": [],
     "exclude": [],
     "limit": 50
   },
   "blogs": [
-    { "url": "https://blog.gensyn.ai/", "limit": 0 }
+    { "url": "https://gradient.network/blog", "limit": 0 }
   ]
 }
