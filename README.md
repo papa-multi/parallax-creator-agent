@@ -1,4 +1,6 @@
-# Qwen3-4B Agent (Parallax-backed) — Run Book
+# Content Creator Agent (Parallax-backed)
+
+
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](#)
 [![Status](https://img.shields.io/badge/build-manual-lightgrey.svg)](#)
