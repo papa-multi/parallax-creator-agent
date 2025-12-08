@@ -1,0 +1,37 @@
+{
+  "model": "default",
+  "upstream_url": "http://localhost:3001/v1/chat/completions",
+  "port": 3005,
+  "sources": {
+    "fixed_urls": [],
+    "twitter_links": [
+      "https://x.com/iamyoungjohnn/status/1997006524078764295",
+      "https://x.com/web3kemi/status/1997428675071906002",
+      "https://x.com/SaharA46941/status/1997425022433104037",
+      "https://x.com/Paola1371385/status/1997427881669194032",
+      "https://x.com/global_kati2/status/1997367175917469814"
+    ],
+    "discord": {
+      "token_env": "TOKEN-BOT",
+      "channels": []
+    },
+    "github": {
+      "token_env": "GITHUB-TOKEM",
+      "org": "gensyn-ai",
+      "user": null,
+      "include": [],
+      "exclude": [],
+      "limit": 15
+    },
+    "blogs": [
+      {
+        "url": "https://blog.gensyn.ai/",
+        "limit": 0
+      }
+    ]
+  },
+  "ui": {
+    "title": "Workspace Agent",
+    "subtitle": "Parallax-backed chat UI (model configurable)"
+  }
+}

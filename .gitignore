@@ -1,0 +1,9 @@
+.env
+cache.json
+data/*.index
+data/*.jsonl
+.venv/
+__pycache__/
+*.pyc
+agent_server.log
+data/

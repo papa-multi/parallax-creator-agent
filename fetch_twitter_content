@@ -1,0 +1,101 @@
+import httpx
+from typing import Any, Dict, Optional
+
+async def fetch_twitter_content(client: httpx.AsyncClient, url: str, max_len: int = 800) -> Dict[str, Any]:
+    """
+    Fetch Twitter content with multiple fallbacks:
+    1. Nitter
+    2. Jina.ai fallback
+    3. Direct fetch
+    """
+    resolved_url = url
+    base_headers = {"User-Agent": "Mozilla/5.0"}
+
+    # Helper: fallback to Jina.ai
+    async def _jina_fallback(target: str) -> Optional[Dict[str, Any]]:
+        try:
+            resp = await client.get(f"https://r.jina.ai/{target}", headers=base_headers, follow_redirects=True)
+        except Exception:
+            return None
+        if resp.status_code >= 400:
+            return None
+        text = resp.text or ""
+        snippet = text[:max_len]
+        if not snippet:
+            return None
+        return {
+            "url": resolved_url,
+            "title": None,
+            "snippet": snippet if len(snippet) <= max_len else snippet[:max_len] + "...",
+            "status": resp.status_code,
+            "source": "jina",
+        }
+
+    # Attempt Nitter first
+    def _build_nitter_url(resolved_url: str) -> Optional[str]:
+        # Convert twitter URL to Nitter URL
+        if "twitter.com" in resolved_url:
+            return resolved_url.replace("twitter.com", "nitter.net")
+        return None
+
+    def _extract_meta(html: str) -> Dict[str, Any]:
+        # Minimal meta extraction; adjust if needed
+        title = None
+        desc = None
+        if "<title>" in html:
+            title = html.split("<title>")[1].split("</title>")[0]
+        desc = None
+        return {"title": title, "desc": desc}
+
+    def _fallback_snippet(html: str) -> str:
+        # Minimal fallback: strip HTML tags (very basic)
+        import re
+        return re.sub(r"<[^>]+>", "", html).strip()[:max_len]
+
+    # Nitter fetch
+    nitter_url = _build_nitter_url(resolved_url)
+    if nitter_url:
+        try:
+            n_resp = await client.get(nitter_url, headers=base_headers, follow_redirects=True)
+        except Exception:
+            n_resp = None
+        if n_resp and n_resp.status_code < 400:
+            html = n_resp.text or ""
+            meta = _extract_meta(html)
+            snippet = meta["desc"] or _fallback_snippet(html)
+            if not snippet:
+                jina_resp = await _jina_fallback(resolved_url)
+                if jina_resp:
+                    return jina_resp
+                snippet = f"(no text; status {n_resp.status_code})"
+            return {
+                "url": resolved_url,
+                "title": meta["title"],
+                "snippet": snippet,
+                "source": "nitter",
+                "status": n_resp.status_code,
+            }
+
+    # Direct fetch as fallback
+    try:
+        resp = await client.get(resolved_url, headers=base_headers, follow_redirects=True)
+    except Exception as exc:
+        return {"url": resolved_url, "error": str(exc)}
+    if resp.status_code >= 400:
+        return {"url": resolved_url, "status": resp.status_code, "error": resp.text[:300]}
+    html = resp.text or ""
+    meta = _extract_meta(html)
+    snippet = meta["desc"] or _fallback_snippet(html)
+    if not snippet:
+        jina_resp = await _jina_fallback(resolved_url)
+        if jina_resp:
+            return jina_resp
+        snippet = f"(no text; status {resp.status_code})"
+    return {
+        "url": resolved_url,
+        "title": meta["title"],
+        "snippet": snippet,
+        "status": resp.status_code,
+        "source": "direct",
+    }
+

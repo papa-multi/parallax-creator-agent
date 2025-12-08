@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="brand">
+          <span class="badge">Agent</span>
+          <div>
+            <div class="title" id="ui-title">Workspace Agent</div>
+            <div class="subtitle" id="ui-subtitle">Parallax-backed creative agent</div>
+          </div>
+        </div>
+        <div class="meta">
+          <span class="pill" id="model-pill">Loading model...</span>
+          <span class="dot"></span>
+          <span id="status">Idle</span>
+        </div>
+      </header>
+
+      <main class="chat" id="chat"></main>
+
+      <form class="composer" id="composer">
+        <textarea
+          id="input"
+          rows="2"
+          placeholder="Ask the agent to plan, draft, or critique across your projects..."
+          autocomplete="off"
+        ></textarea>
+        <div class="composer-footer">
+          <button type="button" id="refresh-btn">Refresh context</button>
+          <div class="actions">
+            <button type="submit" id="send-btn">Send ↗</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      const chatEl = document.getElementById("chat");
+      const formEl = document.getElementById("composer");
+      const inputEl = document.getElementById("input");
+      const statusEl = document.getElementById("status");
+      const sendBtn = document.getElementById("send-btn");
+      const refreshBtn = document.getElementById("refresh-btn");
+      const modelPill = document.getElementById("model-pill");
+      const uiTitle = document.getElementById("ui-title");
+      const uiSubtitle = document.getElementById("ui-subtitle");
+
+      let messages = [];
+      let isStreaming = false;
+      let cacheReady = false;
+
+      function setStatus(text) {
+        statusEl.textContent = text;
+      }
+
+      function renderMessages() {
+        chatEl.innerHTML = "";
+        messages.forEach((msg) => {
+          const card = document.createElement("div");
+          card.className = `msg ${msg.role}`;
+          const role = document.createElement("div");
+          role.className = "role";
+          role.textContent = msg.role === "assistant" ? "Agent" : "You";
+          const body = document.createElement("div");
+          body.className = "body";
+          body.textContent = msg.content;
+          card.appendChild(role);
+          card.appendChild(body);
+          chatEl.appendChild(card);
+        });
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+
+      async function sendMessage(text) {
+        if (!text.trim() || isStreaming) return;
+        const userMessage = { role: "user", content: text.trim() };
+        messages.push(userMessage);
+        const assistantMessage = { role: "assistant", content: "" };
+        messages.push(assistantMessage);
+        renderMessages();
+
+        isStreaming = true;
+        sendBtn.disabled = true;
+        setStatus("Thinking...");
+
+        // Exclude the placeholder assistant message when sending upstream
+        const payload = {
+          messages: messages.slice(0, -1),
+          stream: false,
+          fetch: cacheReady ? { use_cache: true } : { refresh: true },
+        };
+
+        try {
+          const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          if (!response.ok) {
+            const err = await response.text();
+            assistantMessage.content = `⚠️ Upstream error: ${err}`;
+            renderMessages();
+            return;
+          }
+
+          const result = await response.json();
+          const content =
+            result?.content ||
+            result?.message?.content ||
+            result?.messages?.content ||
+            result?.choices?.[0]?.message?.content ||
+            JSON.stringify(result, null, 2);
+          assistantMessage.content = content;
+          renderMessages();
+        } catch (err) {
+          assistantMessage.content = `⚠️ Network error: ${err}`;
+          renderMessages();
+        } finally {
+          isStreaming = false;
+          sendBtn.disabled = false;
+          setStatus("Ready");
+        }
+      }
+
+      async function refreshContext() {
+        if (isStreaming) return;
+        setStatus("Refreshing context...");
+        refreshBtn.disabled = true;
+        try {
+          const res = await fetch("/api/refresh", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          });
+          if (!res.ok) {
+            throw new Error(await res.text());
+          }
+          cacheReady = true;
+          setStatus("Context ready");
+        } catch (err) {
+          cacheReady = false;
+          setStatus("Refresh failed");
+        } finally {
+          refreshBtn.disabled = false;
+        }
+      }
+
+      refreshBtn.addEventListener("click", () => {
+        refreshContext();
+      });
+
+      formEl.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = inputEl.value;
+        inputEl.value = "";
+        sendMessage(text);
+      });
+
+      inputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          formEl.dispatchEvent(new Event("submit"));
+        }
+      });
+
+      // Initialize
+      async function initConfig() {
+        try {
+          const res = await fetch("/api/config");
+          const data = await res.json();
+          modelPill.textContent = data.model || "Model";
+          uiTitle.textContent = (data.ui && data.ui.title) || "Workspace Agent";
+          uiSubtitle.textContent = (data.ui && data.ui.subtitle) || "";
+          cacheReady = Boolean(data.cache_ready);
+          if (!cacheReady) {
+            await refreshContext();
+          }
+        } catch (err) {
+          modelPill.textContent = "Model";
+        } finally {
+          setStatus("Ready");
+        }
+      }
+
+      initConfig();
+    </script>
+  </body>
+</html>
